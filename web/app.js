@@ -445,6 +445,6 @@ $("avisoNavegador").hidden = soportado;
 const req = document.querySelector('[data-req="navegador"] .chk');
 req.classList.add(soportado ? "si" : "no");
 cargarFirmware().catch((e) => log("Aviso: " + e.message));
-log(soportado ? "Listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
+log(soportado ? "Instalador v2 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
 actualizarControles();
 ir(location.hash.slice(1) && $(location.hash.slice(1)) ? location.hash.slice(1) : "preparacion");
