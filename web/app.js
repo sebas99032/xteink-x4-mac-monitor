@@ -95,7 +95,12 @@ async function conectar() {
     estado.port = port;
     estado.transport = new Transport(port, false);
     // USB nativo (USB-Serial/JTAG): la velocidad no importa; sin cambio de baudios es mas estable
-    estado.loader = new ESPLoader({ transport: estado.transport, baudrate: 115200, romBaudrate: 115200, terminal, debugLogging: false });
+    // bufferSize: Web Serial usa 255 bytes por defecto y cada bloque de flash mide 4 KB:
+    // sin un bufer grande Chrome descarta bytes (BufferOverrunError) y la lectura se cuelga.
+    estado.loader = new ESPLoader({
+      transport: estado.transport, baudrate: 115200, romBaudrate: 115200,
+      serialOptions: { bufferSize: 65536 }, terminal, debugLogging: false,
+    });
     log("Conectando con el cargador del chip…");
     const chip = await estado.loader.main();
     const flash = await estado.loader.detectFlashSize();
@@ -314,7 +319,7 @@ async function abrirModoNormal() {
     const p = puertos.find((x) => x.getInfo().usbVendorId === VID_ESPRESSIF) || estado.port;
     if (p) {
       try {
-        await p.open({ baudRate: 115200 });
+        await p.open({ baudRate: 115200, bufferSize: 65536 });
         await p.setSignals({ dataTerminalReady: false, requestToSend: false });
         estado.port = p;
         return p;
@@ -445,6 +450,6 @@ $("avisoNavegador").hidden = soportado;
 const req = document.querySelector('[data-req="navegador"] .chk');
 req.classList.add(soportado ? "si" : "no");
 cargarFirmware().catch((e) => log("Aviso: " + e.message));
-log(soportado ? "Instalador v2 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
+log(soportado ? "Instalador v3 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
 actualizarControles();
 ir(location.hash.slice(1) && $(location.hash.slice(1)) ? location.hash.slice(1) : "preparacion");
