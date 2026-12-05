@@ -94,7 +94,8 @@ async function conectar() {
   await tarea(async () => {
     estado.port = port;
     estado.transport = new Transport(port, false);
-    estado.loader = new ESPLoader({ transport: estado.transport, baudrate: 460800, terminal, debugLogging: false });
+    // USB nativo (USB-Serial/JTAG): la velocidad no importa; sin cambio de baudios es mas estable
+    estado.loader = new ESPLoader({ transport: estado.transport, baudrate: 115200, romBaudrate: 115200, terminal, debugLogging: false });
     log("Conectando con el cargador del chip…");
     const chip = await estado.loader.main();
     const flash = await estado.loader.detectFlashSize();
@@ -131,6 +132,37 @@ $("btnConectar").addEventListener("click", () => conectar().catch((e) => {
   if (e?.name !== "NotFoundError") resultado("resConexion", [["mal", "No se pudo conectar: " + (e?.message || e)]]);
 }));
 $("btnDesconectar").addEventListener("click", () => liberarPuerto().then(() => log("Desconectado.")));
+
+// ------------------------------------------------------------------ lectura de flash
+// readFlash de esptool-js 0.7.1 pide 1024 bloques en vuelo (Chrome pierde bytes y se cuelga)
+// y no consume el MD5 final. Esta version sigue el protocolo corregido de esptool-js main:
+// pocos bloques en vuelo, confirmacion por bloque y lectura del MD5 de cierre.
+async function leerFlash(dir, tam, alProgreso = null) {
+  const L = estado.loader, T = estado.transport;
+  const BLOQUE = 0x1000, EN_VUELO = 4, ESPERA = 8000;
+  let pkt = L._appendArray(L._intToByteArray(dir), L._intToByteArray(tam));
+  pkt = L._appendArray(pkt, L._intToByteArray(BLOQUE));
+  pkt = L._appendArray(pkt, L._intToByteArray(EN_VUELO));
+  const r = await L.checkCommand("read flash", L.ESP_READ_FLASH, pkt);
+  if (r != 0) throw new Error("el chip rechazó la lectura (" + r + ")");
+  const salida = new Uint8Array(tam);
+  let n = 0;
+  while (n < tam) {
+    const paquete = await T.read(ESPERA);
+    if (!(paquete instanceof Uint8Array)) throw new Error("respuesta inválida del chip");
+    if (!paquete.length) continue;
+    if (paquete.length < BLOQUE && n + paquete.length < tam) {
+      throw new Error("se perdieron datos en la lectura; desconecta, reconecta y repite");
+    }
+    salida.set(paquete.subarray(0, Math.min(paquete.length, tam - n)), n);
+    n += paquete.length;
+    await T.write(L._intToByteArray(n));
+    if (alProgreso) alProgreso(n, tam);
+  }
+  const md5 = await T.read(ESPERA); // el stub cierra siempre con el MD5 (16 bytes)
+  if (!(md5 instanceof Uint8Array) || md5.length !== 16) throw new Error("lectura sin verificación MD5");
+  return salida;
+}
 
 // ------------------------------------------------------------------ particiones
 function leerParticiones(datos) {
@@ -196,7 +228,7 @@ function descargar(datos, nombre) {
 $("btnRespaldar").addEventListener("click", () => tarea(async () => {
   const inicio = Date.now();
   log("Leyendo 16 MB…");
-  const datos = await estado.loader.readFlash(0, TAM_FLASH, (_p, hecho, total) => {
+  const datos = await leerFlash(0, TAM_FLASH, (hecho, total) => {
     const seg = (Date.now() - inicio) / 1000;
     const restante = hecho ? Math.round(seg * (total - hecho) / hecho / 60) : "?";
     progreso("progRespaldo", hecho / total, `${mb(hecho)} de ${mb(total)} · faltan ~${restante} min`);
@@ -240,12 +272,12 @@ async function cargarFirmware() {
 $("btnVerificar").addEventListener("click", () => tarea(async () => {
   const fw = await cargarFirmware();
   log("Leyendo la tabla de particiones…");
-  const tabla = leerParticiones(await estado.loader.readFlash(0x8000, 0xc00));
+  const tabla = leerParticiones(await leerFlash(0x8000, 0xc00));
   mostrarTabla(tabla);
   const ota = tabla.find((p) => p.tipo === 1 && p.sub === 0);
   const app1 = tabla.find((p) => p.tipo === 0 && p.sub === 17);
-  const otadata = ota ? await estado.loader.readFlash(ota.dir, 0x2000) : null;
-  const bloque = app1 ? await estado.loader.readFlash(app1.dir + app1.tam - 4096, 4096) : null;
+  const otadata = ota ? await leerFlash(ota.dir, 0x2000) : null;
+  const bloque = app1 ? await leerFlash(app1.dir + app1.tam - 4096, 4096) : null;
   const r = evaluar(tabla, otadata, bloque, fw.length);
   estado.verificado = r.valido; estado.borrarOtadata = r.borrar; estado.otadataDir = r.otadataDir;
   ficha("dVerif", r.valido ? "compatible" : "no compatible");
