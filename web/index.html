@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X4 Monitor · Instalador</title>
+<meta name="description" content="Instala X4 Monitor en tu Xteink X4 desde el navegador, por USB-C.">
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='1.5' width='11' height='13' rx='1.5' fill='%23f3f0e8' stroke='%231b1b1a'/%3E%3Cpath d='M5 5h6M5 7.5h6M5 10h4' stroke='%231b1b1a'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="barra">
+  <div class="marca">
+    <span class="marca-titulo">X4 Monitor</span>
+    <span class="marca-sub">Instalador para Xteink X4</span>
+  </div>
+  <div class="estado-conexion" id="estadoConexion" aria-live="polite">
+    <span class="punto" aria-hidden="true">○</span> <span id="estadoTexto">Sin conectar</span>
+  </div>
+</header>
+
+<div class="aviso-navegador" id="avisoNavegador" hidden>
+  Este navegador no puede comunicarse con el X4. Abre esta página en <strong>Chrome</strong> o <strong>Edge</strong>
+  en un computador (Web Serial). Safari y Firefox no lo permiten.
+</div>
+
+<div class="mesa">
+
+  <!-- ===================== índice ===================== -->
+  <nav class="indice" aria-label="Pasos">
+    <p class="indice-rotulo">Instalación</p>
+    <ol class="pasos" id="pasos">
+      <li><button data-paso="preparacion"><span class="num">1</span><span class="nombre">Preparación</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="conexion"><span class="num">2</span><span class="nombre">Conexión</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="respaldo"><span class="num">3</span><span class="nombre">Respaldo</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="verificacion"><span class="num">4</span><span class="nombre">Verificación</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="instalacion"><span class="num">5</span><span class="nombre">Instalación</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="wifi"><span class="num">6</span><span class="nombre">Wi-Fi</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="mac"><span class="num">7</span><span class="nombre">Panel en el Mac</span><span class="marca-paso"></span></button></li>
+    </ol>
+    <p class="indice-rotulo">Herramientas</p>
+    <ol class="pasos herramientas">
+      <li><button data-paso="restaurar"><span class="num">↺</span><span class="nombre">Restaurar respaldo</span></button></li>
+      <li><button data-paso="botones"><span class="num">⌗</span><span class="nombre">Mapa de botones</span></button></li>
+      <li><button data-paso="problemas"><span class="num">?</span><span class="nombre">Solución de problemas</span></button></li>
+    </ol>
+  </nav>
+
+  <!-- ===================== trabajo ===================== -->
+  <main class="trabajo">
+
+    <section class="hoja" id="preparacion">
+      <p class="capitulo">Paso 1</p>
+      <h1>Antes de empezar</h1>
+      <p class="entrada">X4 Monitor convierte tu Xteink X4 en un panel de monitoreo para tu Mac: recursos del sistema,
+        red local, dispositivos conectados, latencia, reloj y clima. Esta página lo instala por USB-C, sin programas adicionales.</p>
+      <h2>Necesitas</h2>
+      <ul class="lista-chequeo" id="requisitos">
+        <li data-req="navegador"><span class="chk"></span>Chrome o Edge en un computador</li>
+        <li><span class="chk manual"></span>Cable USB-C <em>de datos</em> (uno de solo carga no sirve)</li>
+        <li><span class="chk manual"></span>El X4 encendido y con algo de batería</li>
+        <li><span class="chk manual"></span>Una red Wi-Fi de 2,4 GHz (el X4 no usa 5 GHz)</li>
+        <li><span class="chk manual"></span>Unos 15 minutos, contando el respaldo</li>
+      </ul>
+      <h2>Qué va a pasar</h2>
+      <table class="tabla">
+        <tr><th>Paso</th><th>Qué hace</th><th>¿Escribe en el X4?</th></tr>
+        <tr><td>Conexión</td><td>Identifica el chip y la memoria</td><td>No</td></tr>
+        <tr><td>Respaldo</td><td>Descarga una copia completa del firmware actual</td><td>No</td></tr>
+        <tr><td>Verificación</td><td>Revisa particiones y espacio</td><td>No</td></tr>
+        <tr><td>Instalación</td><td>Escribe X4 Monitor en la partición de la aplicación</td><td><strong>Sí</strong></td></tr>
+        <tr><td>Wi-Fi</td><td>Guarda tu red en el X4</td><td><strong>Sí</strong></td></tr>
+      </table>
+      <p class="nota">El bootloader y la tabla de particiones nunca se tocan. Con el respaldo puedes volver
+        al firmware original cuando quieras desde <a href="#" data-ir="restaurar">Restaurar respaldo</a>.</p>
+      <div class="acciones"><button class="boton primario" data-ir="conexion">Continuar</button></div>
+    </section>
+
+    <section class="hoja" id="conexion" hidden>
+      <p class="capitulo">Paso 2</p>
+      <h1>Conectar el X4</h1>
+      <ol class="instrucciones">
+        <li>Conecta el X4 al computador con el cable USB-C.</li>
+        <li>Si el panel de X4 Monitor está corriendo por cable en otra ventana, ciérralo: el puerto solo admite una conexión.</li>
+        <li>Pulsa <strong>Conectar</strong> y elige el dispositivo <em>USB JTAG/serial debug unit</em> (o similar).</li>
+      </ol>
+      <div class="acciones">
+        <button class="boton primario" id="btnConectar">Conectar</button>
+        <button class="boton" id="btnDesconectar" disabled>Desconectar</button>
+      </div>
+      <div class="resultado" id="resConexion"></div>
+      <details class="ayuda"><summary>No aparece ningún dispositivo en la lista</summary>
+        <p>Prueba otro cable (muchos son solo de carga) y otro puerto USB. Revisa que el X4 esté encendido.
+        Si usaste otro programa de flasheo, ciérralo. En Windows, Chrome reconoce el chip sin drivers adicionales.</p>
+      </details>
+    </section>
+
+    <section class="hoja" id="respaldo" hidden>
+      <p class="capitulo">Paso 3</p>
+      <h1>Respaldo del firmware original</h1>
+      <p class="entrada">Se lee la memoria completa del X4 (16 MB) y se descarga como archivo. Es tu forma de volver
+        exactamente al estado actual. <strong>Guárdalo en un lugar seguro.</strong></p>
+      <p class="nota">Tarda entre 3 y 25 minutos según el computador y el cable. No desconectes el X4 mientras tanto.
+        El archivo puede contener datos del firmware actual (por ejemplo, redes Wi-Fi guardadas): no lo compartas.</p>
+      <div class="acciones">
+        <button class="boton primario" id="btnRespaldar" disabled>Crear respaldo</button>
+        <label class="boton">Ya tengo un respaldo… <input type="file" id="archivoRespaldo" accept=".bin" hidden></label>
+      </div>
+      <div class="progreso" id="progRespaldo" hidden><div class="barra-prog"><span></span></div><p class="prog-texto"></p></div>
+      <div class="resultado" id="resRespaldo"></div>
+      <label class="interruptor"><input type="checkbox" id="sinRespaldo"> <span>Continuar sin respaldo (no recomendado)</span></label>
+      <div class="acciones"><button class="boton" data-ir="verificacion" id="btnSigRespaldo" disabled>Continuar</button></div>
+    </section>
+
+    <section class="hoja" id="verificacion" hidden>
+      <p class="capitulo">Paso 4</p>
+      <h1>Verificación</h1>
+      <p class="entrada">Antes de escribir nada se revisa que tu X4 tenga el esquema de memoria esperado.</p>
+      <div class="acciones"><button class="boton primario" id="btnVerificar" disabled>Verificar</button></div>
+      <div class="resultado" id="resVerificacion"></div>
+      <table class="tabla mono" id="tablaParticiones" hidden></table>
+      <div class="acciones"><button class="boton" data-ir="instalacion" id="btnSigVerificar" disabled>Continuar</button></div>
+    </section>
+
+    <section class="hoja" id="instalacion" hidden>
+      <p class="capitulo">Paso 5</p>
+      <h1>Instalar X4 Monitor</h1>
+      <p class="entrada">Se escribe el firmware en la partición de la aplicación (<code>0x10000</code>). Reemplaza al
+        firmware lector mientras uses X4 Monitor.</p>
+      <dl class="ficha" id="fichaFirmware">
+        <dt>Archivo</dt><dd>x4-monitor.bin</dd>
+        <dt>Tamaño</dt><dd id="fwTam">—</dd>
+        <dt>Dirección</dt><dd>0x10000 (app0)</dd>
+      </dl>
+      <label class="interruptor"><input type="checkbox" id="aceptoRiesgo"> <span>Entiendo que se reemplaza el firmware actual y que tengo cómo restaurarlo.</span></label>
+      <div class="acciones"><button class="boton primario" id="btnInstalar" disabled>Instalar</button></div>
+      <div class="progreso" id="progInstalar" hidden><div class="barra-prog"><span></span></div><p class="prog-texto"></p></div>
+      <div class="resultado" id="resInstalacion"></div>
+      <div class="acciones"><button class="boton" data-ir="wifi" id="btnSigInstalar" disabled>Continuar</button></div>
+    </section>
+
+    <section class="hoja" id="wifi" hidden>
+      <p class="capitulo">Paso 6</p>
+      <h1>Conectar el X4 a tu Wi-Fi</h1>
+      <p class="entrada">La red y la clave viajan solo por el cable USB hasta el X4 y quedan guardadas allí.
+        No se envían a ningún servidor.</p>
+      <form class="formulario" id="formWifi" autocomplete="off">
+        <label>Red (2,4 GHz)<input id="wifiRed" maxlength="32" required spellcheck="false"></label>
+        <label>Clave<input id="wifiClave" type="password" maxlength="64"></label>
+        <div class="acciones"><button class="boton primario" id="btnWifi" type="submit">Guardar en el X4</button></div>
+      </form>
+      <div class="resultado" id="resWifi"></div>
+      <details class="ayuda"><summary>Prefiero configurarlo desde el teléfono</summary>
+        <p>Si el X4 no tiene red guardada, muestra la pantalla <em>Configura el Wi-Fi</em>. Conéctate desde el teléfono
+        a la red <strong>X4-Monitor</strong>, abre <code>http://192.168.4.1</code>, elige tu red y guarda.</p>
+      </details>
+      <details class="ayuda"><summary>Mi router tiene 2,4 y 5 GHz con el mismo nombre</summary>
+        <p>Funciona: el X4 se conecta a la banda de 2,4 GHz aunque tu Mac esté en 5 GHz. Si tu red es solo de 5 GHz,
+        activa la banda de 2,4 GHz en el router o usa un repetidor.</p>
+      </details>
+      <div class="acciones"><button class="boton" data-ir="mac" id="btnSigWifi">Continuar</button></div>
+    </section>
+
+    <section class="hoja" id="mac" hidden>
+      <p class="capitulo">Paso 7</p>
+      <h1>Panel en el Mac</h1>
+      <p class="entrada">El X4 muestra lo que le envía tu Mac. Este programa mide el sistema y la red, dibuja cada página
+        y responde a los botones. Se instala una sola vez y arranca solo al iniciar sesión.</p>
+      <h2>Abre la Terminal y pega</h2>
+      <div class="comando"><code id="cmdMac"></code><button class="boton chico" id="btnCopiar">Copiar</button></div>
+      <ul class="lista-simple">
+        <li>Necesita Python 3.9 o superior (<code>python3 --version</code>). Si falta: <code>xcode-select --install</code>.</li>
+        <li>macOS pedirá permiso de <strong>Red local</strong> para la Terminal: acéptalo.</li>
+        <li>No necesita contraseña de administrador ni permisos de grabación de pantalla.</li>
+      </ul>
+      <h2>Comandos útiles</h2>
+      <table class="tabla">
+        <tr><td><code>x4monitor.py diagnostico</code></td><td>Revisa Wi-Fi, servicio y registro</td></tr>
+        <tr><td><code>x4monitor.py demo</code></td><td>Recorre todas las páginas</td></tr>
+        <tr><td><code>x4monitor.py clima "Ciudad"</code></td><td>Activa la página de clima</td></tr>
+        <tr><td><code>x4monitor.py servicio quitar</code></td><td>Desactiva el arranque automático</td></tr>
+      </table>
+      <p class="nota">Listo. Ya puedes desconectar el cable: todo funciona por Wi-Fi.</p>
+    </section>
+
+    <section class="hoja" id="restaurar" hidden>
+      <p class="capitulo">Herramienta</p>
+      <h1>Restaurar un respaldo</h1>
+      <p class="entrada">Escribe un respaldo completo (16 MB) sobre toda la memoria del X4. Lo devuelve exactamente al
+        estado en que estaba cuando hiciste el respaldo.</p>
+      <ol class="instrucciones">
+        <li>Conecta el X4 desde <a href="#" data-ir="conexion">Conexión</a>.</li>
+        <li>Elige el archivo <code>x4-respaldo-….bin</code>.</li>
+        <li>Pulsa <strong>Restaurar</strong>. Tarda unos minutos; no desconectes el cable.</li>
+      </ol>
+      <div class="acciones">
+        <label class="boton">Elegir respaldo… <input type="file" id="archivoRestaurar" accept=".bin" hidden></label>
+        <button class="boton primario" id="btnRestaurar" disabled>Restaurar</button>
+      </div>
+      <div class="progreso" id="progRestaurar" hidden><div class="barra-prog"><span></span></div><p class="prog-texto"></p></div>
+      <div class="resultado" id="resRestaurar"></div>
+      <p class="nota">Si el X4 se queda en un bucle de reinicio o con la pantalla congelada, no está dañado:
+        conéctalo y restaura el respaldo.</p>
+    </section>
+
+    <section class="hoja" id="botones" hidden>
+      <p class="capitulo">Herramienta</p>
+      <h1>Mapa de botones</h1>
+      <p class="entrada">En la pantalla, un ícono pequeño queda junto a cada botón físico.</p>
+      <table class="tabla">
+        <tr><th>Ubicación</th><th>Ícono</th><th>Acción</th></tr>
+        <tr><td>Borde superior · 1.º</td><td class="ico">❙❙</td><td>Pausar o reanudar</td></tr>
+        <tr><td>Borde superior · 2.º</td><td class="ico">▲</td><td>Subir en listas</td></tr>
+        <tr><td>Borde superior · 3.º</td><td class="ico">▼</td><td>Bajar en listas</td></tr>
+        <tr><td>Borde superior · 4.º</td><td class="ico">⏻</td><td>Reinicia el chip (reset)</td></tr>
+        <tr><td>Borde derecho · 1.º</td><td class="ico">»</td><td>Página siguiente</td></tr>
+        <tr><td>Borde derecho · 2.º</td><td class="ico">«</td><td>Página anterior</td></tr>
+        <tr><td>Borde derecho · 3.º</td><td class="ico">↻</td><td>Actualizar · en Dispositivos y Servicios: escanear la red</td></tr>
+        <tr><td>Borde derecho · 4.º</td><td class="ico">≡</td><td>Cambiar de sección: Mac → Red → Extras</td></tr>
+      </table>
+      <p class="nota">Mantén el 4.º botón derecho (Atrás) durante 2 segundos al encender para olvidar el Wi-Fi.</p>
+      <h2>Secciones</h2>
+      <table class="tabla">
+        <tr><th>Mac</th><td>Resumen · CPU · Memoria · Almacenamiento · Energía y equipo · Procesos</td></tr>
+        <tr><th>Red</th><td>Conexión · Latencia · Tráfico · Dispositivos · Servicios</td></tr>
+        <tr><th>Extras</th><td>Reloj · Clima</td></tr>
+      </table>
+    </section>
+
+    <section class="hoja" id="problemas" hidden>
+      <p class="capitulo">Herramienta</p>
+      <h1>Solución de problemas</h1>
+      <details class="ayuda" open><summary>No aparece el X4 al pulsar Conectar</summary>
+        <p>Usa un cable de datos, prueba otro puerto, revisa que el X4 esté encendido y cierra cualquier otra
+        aplicación que use el puerto serie (monitores serie, otros flasheadores, el panel por cable).</p></details>
+      <details class="ayuda"><summary>Falla a mitad de la instalación</summary>
+        <p>No pasa nada grave: vuelve a conectar y repite la instalación. Si no arranca, restaura el respaldo.</p></details>
+      <details class="ayuda"><summary>El X4 vuelve siempre a “Configura el Wi-Fi”</summary>
+        <p>La clave no es correcta o la red es de solo 5 GHz. Vuelve al paso Wi-Fi y elige la red de 2,4 GHz.</p></details>
+      <details class="ayuda"><summary>El Mac no encuentra el X4 en la red</summary>
+        <p>Revisa en <em>Ajustes → Privacidad y seguridad → Red local</em> que la Terminal tenga permiso. Ejecuta
+        <code>x4monitor.py diagnostico</code>. Algunas redes de invitados aíslan los equipos entre sí.</p></details>
+      <details class="ayuda"><summary>La pantalla deja “fantasmas”</summary>
+        <p>Es normal en tinta electrónica. Cada 20 cuadros se hace una limpieza completa.</p></details>
+      <details class="ayuda"><summary>La batería dura poco</summary>
+        <p>El Wi-Fi permanece encendido para responder rápido. Para uso continuo, deja el X4 conectado a un cargador.</p></details>
+      <details class="ayuda"><summary>Quiero volver al firmware lector</summary>
+        <p>Usa <a href="#" data-ir="restaurar">Restaurar respaldo</a> con el archivo del paso 3.</p></details>
+    </section>
+  </main>
+
+  <!-- ===================== estado ===================== -->
+  <aside class="estado" aria-label="Estado del dispositivo">
+    <p class="indice-rotulo">Dispositivo</p>
+    <dl class="ficha" id="fichaDispositivo">
+      <dt>Chip</dt><dd id="dChip">—</dd>
+      <dt>Memoria</dt><dd id="dFlash">—</dd>
+      <dt>Arranca desde</dt><dd id="dSlot">—</dd>
+      <dt>Respaldo</dt><dd id="dRespaldo">—</dd>
+      <dt>Verificación</dt><dd id="dVerif">—</dd>
+      <dt>X4 Monitor</dt><dd id="dInstalado">—</dd>
+      <dt>Wi-Fi</dt><dd id="dWifi">—</dd>
+    </dl>
+    <p class="indice-rotulo">Registro</p>
+    <pre class="registro" id="registro" aria-live="polite"></pre>
+  </aside>
+</div>
+
+<footer class="pie">
+  <span>Todo ocurre en tu navegador: ningún archivo ni clave sale de tu computador.</span>
+  <span>Proyecto independiente, sin relación con el fabricante del Xteink X4 · MIT</span>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+esptool>=5.0      # leer, respaldar y flashear el ESP32-C3 del X4
+pyserial>=3.5     # comunicacion por cable USB
+pillow>=10.0      # dibujar las pantallas
+psutil>=5.9       # metricas del Mac (CPU, RAM, disco, red, bateria)
