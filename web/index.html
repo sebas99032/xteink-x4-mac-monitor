@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Monitor · Instalador</title>
 <meta name="description" content="Instala X4 Monitor en tu Xteink X4 desde el navegador, por USB-C.">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='1.5' width='11' height='13' rx='1.5' fill='%23f3f0e8' stroke='%231b1b1a'/%3E%3Cpath d='M5 5h6M5 7.5h6M5 10h4' stroke='%231b1b1a'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -55,6 +55,18 @@
       <h1>Antes de empezar</h1>
       <p class="entrada">X4 Monitor convierte tu Xteink X4 en un panel de monitoreo para tu computador (macOS, Windows o Linux): recursos del sistema,
         red local, dispositivos conectados, latencia, reloj y clima. Esta página lo instala por USB-C, sin programas adicionales.</p>
+      <figure class="lamina" aria-live="polite">
+        <div class="lamina-marco">
+          <img id="laminaImg" src="../docs/capturas/00-equipo-resumen.png" width="800" height="480"
+            alt="Pantalla del X4: sección Equipo, página Resumen">
+        </div>
+        <figcaption>
+          <span><span class="lamina-num">Lámina <span id="laminaNum">1</span></span>
+            <span id="laminaTitulo">Equipo · Resumen</span></span>
+          <span class="lamina-pie">Cuadro exacto del X4 · 800 × 480 · datos ficticios</span>
+        </figcaption>
+      </figure>
+      <div class="contactos" id="contactos" aria-label="Pantallas del monitor"></div>
       <h2>Necesitas</h2>
       <ul class="lista-chequeo" id="requisitos">
         <li data-req="navegador"><span class="chk"></span>Chrome o Edge en un computador</li>
@@ -225,6 +237,16 @@
       <p class="capitulo">Herramienta</p>
       <h1>Mapa de botones</h1>
       <p class="entrada">En la pantalla, un ícono pequeño queda junto a cada botón físico.</p>
+      <figure class="lamina">
+        <div class="lamina-marco">
+          <img src="../docs/capturas/guia-botones.png" width="800" height="480" loading="lazy"
+            alt="Guía de botones en la pantalla del X4: cada etiqueta apunta a su botón físico">
+        </div>
+        <figcaption>
+          <span><span class="lamina-num">Lámina</span> Guía de botones</span>
+          <span class="lamina-pie">Así la muestra el modo demostración</span>
+        </figcaption>
+      </figure>
       <table class="tabla">
         <tr><th>Ubicación</th><th>Ícono</th><th>Acción</th></tr>
         <tr><td>Borde superior · 1.º</td><td class="ico">❙❙</td><td>Pausar o reanudar</td></tr>
@@ -290,6 +312,6 @@
   <span>Proyecto independiente, sin relación con el fabricante del Xteink X4 · MIT</span>
 </footer>
 
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

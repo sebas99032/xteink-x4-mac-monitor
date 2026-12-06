@@ -136,6 +136,39 @@ h2 {
   background: var(--hoja); color: var(--tinta); }
 .formulario input:focus { border-color: var(--tinta); }
 
+/* láminas: capturas del X4 tratadas como grabados impresos sobre la hoja */
+.lamina { margin: 24px 0 10px; }
+.lamina-marco {
+  padding: 12px; background: var(--hoja); border: 1px solid var(--tinta); border-radius: 2px;
+  box-shadow: 5px 5px 0 var(--sombra-papel);
+}
+.lamina-marco img {
+  display: block; width: 100%; height: auto; mix-blend-mode: multiply;  /* el blanco toma el tono del papel */
+  transition: opacity .18s;
+}
+.lamina-marco img.cambiando { opacity: .25; }
+.lamina figcaption {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  margin-top: 10px; font: italic 14px var(--serif); color: var(--tinta-2);
+}
+.lamina-num { font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; font-style: normal;
+  color: var(--tinta); margin-right: 6px; }
+.lamina-pie { font: 12px var(--sans); font-style: normal; color: var(--gris); }
+
+.contactos { margin: 4px 0 18px; border-top: 1px solid var(--linea-suave); }
+.contactos-grupo { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start;
+  padding: 10px 0; border-bottom: 1px solid var(--linea-suave); }
+.contactos-rotulo { margin: 4px 0 0; font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gris); }
+.contactos-fila { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.miniatura { min-width: 0; padding: 3px 3px 4px; border: 1px solid var(--linea); border-radius: 2px;
+  background: var(--hoja); cursor: pointer; display: grid; gap: 3px; text-align: center; }
+.miniatura img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.miniatura span { font: 10.5px var(--sans); color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.miniatura:hover { border-color: var(--tinta-2); }
+.miniatura.actual { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+.miniatura.actual span { color: var(--tinta); font-weight: 600; }
+.miniatura:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+
 /* selector de sistema: pestañas de borde fino */
 .selector { display: inline-flex; border: 1px solid var(--tinta); border-radius: 4px; overflow: hidden; margin: 6px 0 0; }
 .selector button { padding: 6px 16px; border: 0; border-right: 1px solid var(--tinta); background: var(--hoja);
@@ -186,6 +219,8 @@ details.ayuda p { margin: 8px 0 4px; color: var(--tinta-2); }
   .estado { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--linea); }
 }
 @media (max-width: 720px) {
+  .contactos-grupo { grid-template-columns: 1fr; }
+  .contactos-fila { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mesa { grid-template-columns: 1fr; }
   .indice { border-right: 0; border-bottom: 1px solid var(--linea); }
   .trabajo { padding: 24px 20px; }

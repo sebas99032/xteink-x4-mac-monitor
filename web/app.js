@@ -427,6 +427,49 @@ $("btnRestaurar").addEventListener("click", () => tarea(async () => {
     ["", "Si usabas el panel, desactívalo con: <code>x4monitor.py servicio quitar</code>"]]);
 }).catch((e) => resultado("resRestaurar", [["mal", "La restauración falló: " + (e?.message || e)]])));
 
+// ------------------------------------------------------------------ láminas de referencia
+const PANTALLAS = [
+  ["Equipo", [["00-equipo-resumen", "Resumen"], ["01-equipo-cpu", "CPU"], ["02-equipo-memoria", "Memoria"],
+    ["03-equipo-almacenamiento", "Disco"], ["04-equipo-energia", "Energía"],
+    ["05-equipo-procesos", "Procesos"]]],
+  ["Red", [["10-red-conexion", "Conexión"], ["11-red-latencia", "Latencia"], ["12-red-trafico", "Tráfico"],
+    ["13-red-dispositivos", "Dispositivos"], ["14-red-servicios", "Servicios"]]],
+  ["Extras", [["20-extras-reloj", "Reloj"], ["21-extras-clima", "Clima"]]],
+];
+(function laminas() {
+  const contenedor = $("contactos"), img = $("laminaImg");
+  if (!contenedor || !img) return;
+  let n = 0;
+  for (const [seccion, paginas] of PANTALLAS) {
+    const grupo = document.createElement("div");
+    grupo.className = "contactos-grupo";
+    grupo.innerHTML = `<p class="contactos-rotulo">${seccion}</p><div class="contactos-fila"></div>`;
+    for (const [archivo, titulo] of paginas) {
+      const num = ++n, src = `../docs/capturas/${archivo}.png`;
+      const b = document.createElement("button");
+      b.className = "miniatura" + (num === 1 ? " actual" : "");
+      b.title = `${seccion} · ${titulo}`;
+      b.setAttribute("aria-label", `Ver lámina ${num}: ${seccion}, ${titulo}`);
+      b.innerHTML = `<img src="${src}" alt="" loading="lazy" width="800" height="480"><span>${titulo}</span>`;
+      b.addEventListener("click", () => {
+        contenedor.querySelectorAll(".miniatura").forEach((m) => m.classList.toggle("actual", m === b));
+        img.classList.add("cambiando");
+        const nueva = new Image();
+        nueva.onload = () => {
+          img.src = src;
+          img.alt = `Pantalla del X4: sección ${seccion}, página ${titulo}`;
+          $("laminaNum").textContent = num;
+          $("laminaTitulo").textContent = `${seccion} · ${titulo}`;
+          img.classList.remove("cambiando");
+        };
+        nueva.src = src;
+      });
+      grupo.querySelector(".contactos-fila").appendChild(b);
+    }
+    contenedor.appendChild(grupo);
+  }
+})();
+
 // ------------------------------------------------------------------ comando de instalación por sistema
 function urlRepo() {
   if (location.hostname.endsWith(".github.io")) {
@@ -471,6 +514,6 @@ $("avisoNavegador").hidden = soportado;
 const req = document.querySelector('[data-req="navegador"] .chk');
 req.classList.add(soportado ? "si" : "no");
 cargarFirmware().catch((e) => log("Aviso: " + e.message));
-log(soportado ? "Instalador v4 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
+log(soportado ? "Instalador v6 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
 actualizarControles();
 ir(location.hash.slice(1) && $(location.hash.slice(1)) ? location.hash.slice(1) : "preparacion");
