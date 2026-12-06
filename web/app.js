@@ -7,7 +7,7 @@ const VID_ESPRESSIF = 0x303a;
 const MAGIA_WIFI = 0x58344d31; // "X4M1" en little endian, escrito por el firmware
 const FIRMWARE_URL = new URL("../firmware/x4-monitor.bin", location.href);
 // Si la pagina no esta en GitHub Pages, se usa este repositorio en el comando de instalacion:
-const REPO_PREDETERMINADO = "https://github.com/sebas99032/xteink-x4-monitor.git";
+const REPO_PREDETERMINADO = "https://github.com/sebas99032/xteink-x4-pc-monitor.git";
 
 const $ = (id) => document.getElementById(id);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -438,11 +438,11 @@ function urlRepo() {
 }
 const COMANDOS = {
   mac: ["Abre la Terminal y pega",
-    `git clone ${urlRepo()} ~/xteink-x4-monitor && ~/xteink-x4-monitor/instalar.sh --solo-panel`],
+    `git clone ${urlRepo()} ~/xteink-x4-pc-monitor && ~/xteink-x4-pc-monitor/instalar.sh --solo-panel`],
   linux: ["Abre una terminal y pega",
-    `git clone ${urlRepo()} ~/xteink-x4-monitor && ~/xteink-x4-monitor/instalar.sh --solo-panel`],
+    `git clone ${urlRepo()} ~/xteink-x4-pc-monitor && ~/xteink-x4-pc-monitor/instalar.sh --solo-panel`],
   windows: ["Abre PowerShell y pega",
-    `git clone ${urlRepo()} "$HOME\\xteink-x4-monitor"; powershell -ExecutionPolicy Bypass -File "$HOME\\xteink-x4-monitor\\instalar.ps1" --solo-panel`],
+    `git clone ${urlRepo()} "$HOME\\xteink-x4-pc-monitor"; powershell -ExecutionPolicy Bypass -File "$HOME\\xteink-x4-pc-monitor\\instalar.ps1" --solo-panel`],
 };
 let cmd = "";
 function elegirSistema(so) {

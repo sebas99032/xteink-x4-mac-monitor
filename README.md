@@ -1,6 +1,6 @@
-# X4 Monitor
+# X4 PC Monitor
 
-[![Pruebas](https://github.com/sebas99032/xteink-x4-monitor/actions/workflows/pruebas.yml/badge.svg)](https://github.com/sebas99032/xteink-x4-monitor/actions/workflows/pruebas.yml)
+[![Pruebas](https://github.com/sebas99032/xteink-x4-pc-monitor/actions/workflows/pruebas.yml/badge.svg)](https://github.com/sebas99032/xteink-x4-pc-monitor/actions/workflows/pruebas.yml)
 
 Convierte el lector de tinta electrónica **Xteink X4** en un panel inalámbrico de monitoreo para tu computador, con **macOS, Windows o Linux**: recursos del sistema, red local, dispositivos conectados, latencia de internet, reloj y clima. Se maneja con los botones del propio X4.
 
@@ -64,7 +64,7 @@ No hace falta PlatformIO ni compilar nada: el firmware viene listo en `firmware/
 
 Abre el instalador web en **Chrome o Edge**, conecta el X4 por USB-C y sigue los pasos:
 
-**→ `https://sebas99032.github.io/xteink-x4-monitor/`**
+**→ `https://sebas99032.github.io/xteink-x4-pc-monitor/`**
 
 En Linux, si el navegador no ve el puerto, agrega tu usuario al grupo `dialout` (`sudo usermod -aG dialout $USER`) y vuelve a iniciar sesión.
 
@@ -85,15 +85,15 @@ El último paso del instalador web detecta tu sistema y te da el comando:
 **macOS / Linux** (Terminal):
 
 ```bash
-git clone https://github.com/sebas99032/xteink-x4-monitor.git ~/xteink-x4-monitor \
-  && ~/xteink-x4-monitor/instalar.sh --solo-panel
+git clone https://github.com/sebas99032/xteink-x4-pc-monitor.git ~/xteink-x4-pc-monitor \
+  && ~/xteink-x4-pc-monitor/instalar.sh --solo-panel
 ```
 
 **Windows** (PowerShell):
 
 ```powershell
-git clone https://github.com/sebas99032/xteink-x4-monitor.git "$HOME\xteink-x4-monitor"
-powershell -ExecutionPolicy Bypass -File "$HOME\xteink-x4-monitor\instalar.ps1" --solo-panel
+git clone https://github.com/sebas99032/xteink-x4-pc-monitor.git "$HOME\xteink-x4-pc-monitor"
+powershell -ExecutionPolicy Bypass -File "$HOME\xteink-x4-pc-monitor\instalar.ps1" --solo-panel
 ```
 
 Prepara su propio entorno de Python, instala las dependencias y deja el panel arrancando solo al iniciar sesión. Después puedes desconectar el cable: todo funciona por Wi-Fi.
