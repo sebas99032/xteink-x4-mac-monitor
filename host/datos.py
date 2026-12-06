@@ -1,9 +1,8 @@
-"""Recolectores de datos para el panel del X4 (Mac, red local e internet)."""
+"""Recolectores de datos para el panel del X4 (equipo, red local e internet).
+
+Lo que depende del sistema operativo vive en plataforma.py."""
 import json
-import platform
-import re
 import socket
-import subprocess
 import threading
 import time
 import urllib.request
@@ -12,6 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psutil
+
+import plataforma as so
+from plataforma import ping
 
 HIST = 60
 CARPETA = Path.home() / ".x4monitor"   # datos del usuario, fuera del repo
@@ -22,23 +24,8 @@ PUERTOS = {22: "ssh", 53: "dns", 80: "http", 139: "smb", 443: "https",
            9000: "web", 32400: "plex", 62078: "iphone"}
 
 
-def cmd(*args, timeout=5):
-    try:
-        return subprocess.run(args, capture_output=True, text=True,
-                              timeout=timeout).stdout
-    except (subprocess.SubprocessError, OSError):
-        return ""
-
-
-def ping(host, espera=1):
-    """Devuelve la latencia en ms o None."""
-    m = re.search(r"time=([\d.]+)", cmd("ping", "-c", "1", "-t", str(espera),
-                                        host, timeout=espera + 1))
-    return float(m.group(1)) if m else None
-
-
-# ----------------------------------------------------------------- Mac
-class Mac:
+# ----------------------------------------------------------------- Equipo
+class Equipo:
     def __init__(self):
         self.cpu_hist = deque(maxlen=HIST)
         self.ram_hist = deque(maxlen=HIST)
@@ -46,9 +33,7 @@ class Mac:
         self.t = time.time()
         psutil.cpu_percent(percpu=True)
         self._procs()
-        self.modelo = cmd("sysctl", "-n", "hw.model").strip()
-        self.chip = cmd("sysctl", "-n", "machdep.cpu.brand_string").strip()
-        self.macos = platform.mac_ver()[0]
+        self.modelo, self.chip, self.so = so.info_equipo()
 
     def _procs(self):
         lista = []
@@ -74,25 +59,23 @@ class Mac:
         procs = self._procs()
         volumenes = []
         for part in psutil.disk_partitions():
-            if part.mountpoint == "/" or part.mountpoint.startswith("/Volumes/"):
+            if so.volumen_visible(part):
                 try:
                     volumenes.append((part.mountpoint, psutil.disk_usage(part.mountpoint)))
                 except OSError:
                     pass
-        termico = cmd("pmset", "-g", "therm")
-        limite = re.search(r"CPU_Speed_Limit\s*=\s*(\d+)", termico)
         return {
             "cpu": cpu, "nucleos": nucleos, "carga": psutil.getloadavg(),
             "cpu_hist": self.cpu_hist, "ram": ram, "ram_hist": self.ram_hist,
             "swap": psutil.swap_memory(), "volumenes": volumenes,
             "lectura": lectura, "escritura": escritura,
-            "bateria": psutil.sensors_battery(),
-            "limite_cpu": int(limite.group(1)) if limite else 100,
+            "bateria": psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None,
+            "limite_cpu": so.limite_termico(),
             "arranque": psutil.boot_time(), "usuarios": len(psutil.users()),
             "nprocs": len(procs),
             "top_cpu": sorted(procs, key=lambda x: x[1], reverse=True)[:12],
             "top_ram": sorted(procs, key=lambda x: x[2], reverse=True)[:12],
-            "modelo": self.modelo, "chip": self.chip, "macos": self.macos,
+            "modelo": self.modelo, "chip": self.chip, "so": self.so,
         }
 
 
@@ -123,31 +106,16 @@ class Red:
 
     # --- conexión
     def _leer_conexion(self):
-        ruta = cmd("route", "-n", "get", "default")
-        gw = re.search(r"gateway: (\S+)", ruta)
-        iface = re.search(r"interface: (\S+)", ruta)
-        iface = iface.group(1) if iface else "en0"
-        ip = cmd("ipconfig", "getifaddr", iface).strip()
-        mascara = cmd("ipconfig", "getoption", iface, "subnet_mask").strip()
-        dns = sorted(set(re.findall(r"nameserver\[\d+\] : (\S+)", cmd("scutil", "--dns"))))
-        return {"iface": iface, "ip": ip, "mascara": mascara,
-                "router": gw.group(1) if gw else "", "dns": dns[:3]}
+        return so.conexion()
 
     def _leer_wifi(self):
-        t = cmd("system_profiler", "SPAirPortDataType", timeout=20)
-        t = t.split("Other Local Wi-Fi Networks")[0]
-        def campo(nombre):
-            m = re.search(nombre + r": (.+)", t)
-            return m.group(1).strip() if m else ""
-        senal = re.search(r"Signal / Noise: (-?\d+) dBm / (-?\d+) dBm", t)
-        return {"modo": campo("PHY Mode"), "canal": campo("Channel"),
-                "seguridad": campo("Security"), "tasa": campo("Transmit Rate"),
-                "senal": int(senal.group(1)) if senal else None,
-                "ruido": int(senal.group(2)) if senal else None}
+        return so.wifi(self.conexion.get("iface", ""))
 
     def _bucle_lento(self):
         while True:
             c = self._leer_conexion()
+            with self.lock:
+                self.conexion = c
             w = self._leer_wifi()
             try:
                 ip = urllib.request.urlopen("https://api.ipify.org", timeout=5).read().decode()
@@ -187,10 +155,8 @@ class Red:
         ips = ["%s.%d" % (base, i) for i in range(1, 255)]
         with ThreadPoolExecutor(64) as ex:
             lat = dict(zip(ips, ex.map(ping, ips)))
-        tabla = {}
-        for ip, mac in re.findall(r"\((\d+\.\d+\.\d+\.\d+)\) at ([0-9a-f:]+)", cmd("arp", "-an")):
-            if ip.startswith(base + ".") and mac != "ff:ff:ff:ff:ff:ff" and not ip.endswith((".0", ".255")):
-                tabla[ip] = ":".join(x.zfill(2) for x in mac.split(":"))
+        tabla = {ip: mac for ip, mac in so.tabla_arp().items()
+                 if ip.startswith(base + ".") and not ip.endswith((".0", ".255"))}
         vivos = {ip for ip, v in lat.items() if v is not None} | set(tabla)
         vivos.add(c["ip"])
 
@@ -290,3 +256,6 @@ class Clima:
             except (OSError, ValueError):
                 pass
             time.sleep(900)
+
+
+Mac = Equipo  # nombre anterior

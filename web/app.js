@@ -6,8 +6,8 @@ const DIR_APP0 = 0x10000;
 const VID_ESPRESSIF = 0x303a;
 const MAGIA_WIFI = 0x58344d31; // "X4M1" en little endian, escrito por el firmware
 const FIRMWARE_URL = new URL("../firmware/x4-monitor.bin", location.href);
-// Si la pagina no esta en GitHub Pages, se usa este repositorio en el comando del Mac:
-const REPO_PREDETERMINADO = "https://github.com/sebas99032/xteink-x4-mac-monitor.git";
+// Si la pagina no esta en GitHub Pages, se usa este repositorio en el comando de instalacion:
+const REPO_PREDETERMINADO = "https://github.com/sebas99032/xteink-x4-monitor.git";
 
 const $ = (id) => document.getElementById(id);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -392,7 +392,7 @@ function enviarWifi(red, clave) {
       ficha("dWifi", ip);
       marcarPaso("wifi", "hecho");
       resultado("resWifi", [["ok", `Conectado. El X4 está en la red como <strong>x4monitor.local</strong> (${ip}).`],
-        ["", "Siguiente: instalar el panel en el Mac."]]);
+        ["", "Siguiente: instalar el panel en tu computador."]]);
     } else if (fallo) {
       marcarPaso("wifi", "error");
       resultado("resWifi", [["mal", "No pudo conectarse. Revisa la clave y que la red sea de 2,4 GHz."]]);
@@ -424,10 +424,10 @@ $("btnRestaurar").addEventListener("click", () => tarea(async () => {
   await liberarPuerto();
   ficha("dInstalado", "restaurado");
   resultado("resRestaurar", [["ok", "Firmware original restaurado. El X4 se reinicia."],
-    ["", "Si usabas el panel en el Mac, desactívalo con: <code>x4monitor.py servicio quitar</code>"]]);
+    ["", "Si usabas el panel, desactívalo con: <code>x4monitor.py servicio quitar</code>"]]);
 }).catch((e) => resultado("resRestaurar", [["mal", "La restauración falló: " + (e?.message || e)]])));
 
-// ------------------------------------------------------------------ comando del Mac
+// ------------------------------------------------------------------ comando de instalación por sistema
 function urlRepo() {
   if (location.hostname.endsWith(".github.io")) {
     const usuario = location.hostname.split(".")[0];
@@ -436,8 +436,29 @@ function urlRepo() {
   }
   return REPO_PREDETERMINADO;
 }
-const cmd = `git clone ${urlRepo()} ~/xteink-x4-mac-monitor && ~/xteink-x4-mac-monitor/instalar.sh --solo-panel`;
-$("cmdMac").textContent = cmd;
+const COMANDOS = {
+  mac: ["Abre la Terminal y pega",
+    `git clone ${urlRepo()} ~/xteink-x4-monitor && ~/xteink-x4-monitor/instalar.sh --solo-panel`],
+  linux: ["Abre una terminal y pega",
+    `git clone ${urlRepo()} ~/xteink-x4-monitor && ~/xteink-x4-monitor/instalar.sh --solo-panel`],
+  windows: ["Abre PowerShell y pega",
+    `git clone ${urlRepo()} "$HOME\\xteink-x4-monitor"; powershell -ExecutionPolicy Bypass -File "$HOME\\xteink-x4-monitor\\instalar.ps1" --solo-panel`],
+};
+let cmd = "";
+function elegirSistema(so) {
+  cmd = COMANDOS[so][1];
+  $("tituloCmd").textContent = COMANDOS[so][0];
+  $("cmdMac").textContent = cmd;
+  document.querySelectorAll(".selector button").forEach((b) => {
+    b.classList.toggle("actual", b.dataset.so === so);
+    b.setAttribute("aria-selected", b.dataset.so === so);
+  });
+  document.querySelectorAll("[data-para]").forEach((el) => (el.hidden = el.dataset.para !== so));
+}
+document.querySelectorAll(".selector button").forEach((b) =>
+  b.addEventListener("click", () => elegirSistema(b.dataset.so)));
+const plataforma = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent).toLowerCase();
+elegirSistema(plataforma.includes("win") ? "windows" : plataforma.includes("mac") ? "mac" : "linux");
 $("btnCopiar").addEventListener("click", async () => {
   await navigator.clipboard.writeText(cmd);
   $("btnCopiar").textContent = "Copiado";
@@ -450,6 +471,6 @@ $("avisoNavegador").hidden = soportado;
 const req = document.querySelector('[data-req="navegador"] .chk');
 req.classList.add(soportado ? "si" : "no");
 cargarFirmware().catch((e) => log("Aviso: " + e.message));
-log(soportado ? "Instalador v3 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
+log(soportado ? "Instalador v4 listo. Conecta el X4 para empezar." : "Este navegador no admite Web Serial.");
 actualizarControles();
 ir(location.hash.slice(1) && $(location.hash.slice(1)) ? location.hash.slice(1) : "preparacion");

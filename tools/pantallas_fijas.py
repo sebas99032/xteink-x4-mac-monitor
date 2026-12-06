@@ -1,4 +1,4 @@
-"""Genera src/pantallas.h con las pantallas que el X4 muestra sin el Mac."""
+"""Genera src/pantallas.h con las pantallas que el X4 muestra sin el computador."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -37,9 +37,9 @@ def configurar():
 
 def esperando():
     img, d = base("Wi-Fi conectado")
-    d.text((400, 260), "Esperando al Mac en  x4monitor.local", font=N, fill=0, anchor="ma")
-    d.text((400, 310), "El panel del Mac se conecta solo.", font=S, fill=0, anchor="ma")
-    d.text((400, 340), "Si no, en el Mac:  ./x4monitor.py diagnostico", font=F("SFNSMono.ttf", 20), fill=0, anchor="ma")
+    d.text((400, 260), "Esperando al computador en  x4monitor.local", font=N, fill=0, anchor="ma")
+    d.text((400, 310), "El panel del computador se conecta solo.", font=S, fill=0, anchor="ma")
+    d.text((400, 340), "Si no, en el computador:  x4monitor.py diagnostico", font=F("SFNSMono.ttf", 20), fill=0, anchor="ma")
     d.text((400, 430), "Para volver a configurar: mantén ATRÁS al encender", font=S, fill=0, anchor="ma")
     return img
 

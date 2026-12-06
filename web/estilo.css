@@ -136,6 +136,15 @@ h2 {
   background: var(--hoja); color: var(--tinta); }
 .formulario input:focus { border-color: var(--tinta); }
 
+/* selector de sistema: pestañas de borde fino */
+.selector { display: inline-flex; border: 1px solid var(--tinta); border-radius: 4px; overflow: hidden; margin: 6px 0 0; }
+.selector button { padding: 6px 16px; border: 0; border-right: 1px solid var(--tinta); background: var(--hoja);
+  color: var(--tinta-2); font: 500 13.5px var(--sans); cursor: pointer; }
+.selector button:last-child { border-right: 0; }
+.selector button:hover { background: var(--sombra-papel); }
+.selector button.actual { background: var(--tinta); color: var(--hoja); }
+.selector button:focus-visible { outline: 2px solid var(--tinta); outline-offset: -4px; }
+
 /* progreso: barra fina, sin color */
 .progreso { margin: 14px 0; max-width: 520px; }
 .barra-prog { height: 8px; border: 1px solid var(--tinta); border-radius: 4px; overflow: hidden; background: var(--hoja); }

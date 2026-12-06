@@ -2,7 +2,7 @@
 // y avisa de cada boton presionado.
 //
 // Protocolo (igual en USB y en TCP puerto 4040):
-//   Mac -> "X4IM"; X4 -> "GO"; Mac -> 48000 bytes en bloques de 1024,
+//   PC -> "X4IM"; X4 -> "GO"; PC -> 48000 bytes en bloques de 1024,
 //   X4 -> "K" por bloque (solo USB); X4 -> "OK" al terminar de refrescar.
 //   X4 -> "BTN <nombre>" en cada pulsacion.
 //
@@ -245,7 +245,7 @@ void guardarConfig() {
   if (!ok) {
     web.send(500, "text/html",
              "<meta charset=utf-8><h2>No se pudo guardar</h2><p>Fallo la escritura en el X4. "
-             "Avisa en el Mac.</p>");
+             "Avisa en el computador.</p>");
     return;
   }
   web.send(200, "text/html",
@@ -337,7 +337,7 @@ void loop() {
 
   if (servidor) {
     WiFiClient nuevo = servidor.available();
-    if (nuevo) {  // un solo Mac a la vez: el nuevo reemplaza al anterior
+    if (nuevo) {  // un solo computador a la vez: el nuevo reemplaza al anterior
       if (cliente) cliente.stop();
       cliente = nuevo;
       cliente.setNoDelay(true);

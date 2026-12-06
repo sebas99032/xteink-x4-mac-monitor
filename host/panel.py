@@ -3,7 +3,7 @@
 
 Uso:  python panel.py                 (por Wi-Fi, busca x4monitor.local)
       python panel.py x4monitor.local     (Wi-Fi, o una IP)
-      python panel.py /dev/cu.usbmodem101 (por cable)
+      python panel.py /dev/cu.usbmodem101 (por cable; COM3 en Windows, /dev/ttyACM0 en Linux)
       python panel.py /dev/cu.usbmodem101 --demo      (recorrido automatico)
       python panel.py --png        (guarda una imagen por pagina en vistas/)
 
@@ -24,7 +24,8 @@ from pathlib import Path
 import serial
 from PIL import Image, ImageDraw, ImageFont
 
-from datos import PUERTOS, Clima, Mac, Red
+import plataforma as so
+from datos import PUERTOS, Clima, Equipo, Red
 
 W, H = 800, 480
 TOP, BOTTOM = 58, 446          # zona de contenido
@@ -34,18 +35,12 @@ CONFIG = Path.home() / ".x4monitor" / "config.json"
 
 
 # ================================================================ dibujo
-def _f(nombre, tam):
-    try:
-        return ImageFont.truetype("/System/Library/Fonts/" + nombre, tam)
-    except OSError:
-        return ImageFont.load_default(tam)
-
-
-F = {"t": _f("SFNS.ttf", 22), "h": _f("SFNS.ttf", 17), "n": _f("SFNS.ttf", 19),
-     "s": _f("SFNS.ttf", 15), "xl": _f("SFNSRounded.ttf", 64),
-     "l": _f("SFNSRounded.ttf", 40), "m": _f("SFNSRounded.ttf", 28),
-     "mono": _f("SFNSMono.ttf", 17), "monos": _f("SFNSMono.ttf", 15),
-     "reloj": _f("SFNSRounded.ttf", 128)}
+_f = so.fuente
+F = {"t": _f("normal", 22), "h": _f("normal", 17), "n": _f("normal", 19),
+     "s": _f("normal", 15), "xl": _f("redonda", 64),
+     "l": _f("redonda", 40), "m": _f("redonda", 28),
+     "mono": _f("mono", 17), "monos": _f("mono", 15),
+     "reloj": _f("redonda", 128)}
 
 
 def humano(n, sufijo=""):
@@ -206,7 +201,8 @@ def p_mac_cpu(c, s):
     col = w // 4
     c.dato(x, y, "Carga 1 / 5 / 15 min", "%.2f  %.2f  %.2f" % (l1, l5, l15))
     c.dato(x + col * 1.4, y, "Procesos", m["nprocs"])
-    c.dato(x + col * 2.1, y, "Limite termico", "%d%%" % m["limite_cpu"])
+    if m["limite_cpu"] is not None:
+        c.dato(x + col * 2.1, y, "Limite termico", "%d%%" % m["limite_cpu"])
     c.dato(x + col * 3, y, "Encendido", duracion(time.time() - m["arranque"]))
     c.dato(x, y + 46, "Procesador", m["chip"] or m["modelo"], "s")
 
@@ -236,7 +232,7 @@ def p_mac_disco(c, s):
     x, y, w = c.tarjeta(M, TOP, W - 2 * M, 200, "Volumenes")
     for i, (punto, u) in enumerate(m["volumenes"][:4]):
         yy = y + i * 40
-        nombre = "Macintosh HD" if punto == "/" else punto.replace("/Volumes/", "")
+        nombre = so.nombre_volumen(punto)
         c.texto((x, yy), nombre[:28], "n")
         c.texto((x + w, yy), "%s libres de %s" % (humano(u.free), humano(u.total)), "s", "ra")
         c.barra(x, yy + 24, w, u.percent, 10)
@@ -267,10 +263,10 @@ def p_mac_energia(c, s):
         c.texto((M + 150, TOP + 160), "Sin bateria", "n", "mm")
     x, y, w = c.tarjeta(M + 312, TOP, W - 2 * M - 312, 330, "Equipo")
     filas = [("Modelo", m["modelo"]), ("Procesador", m["chip"]),
-             ("macOS", m["macos"]), ("Encendido hace", duracion(time.time() - m["arranque"])),
+             ("Sistema", m["so"]), ("Encendido hace", duracion(time.time() - m["arranque"])),
              ("Desde", datetime.fromtimestamp(m["arranque"]).strftime("%d/%m %H:%M")),
              ("Usuarios con sesion", m["usuarios"]),
-             ("Limite termico CPU", "%d%%" % m["limite_cpu"])]
+             ("Limite termico CPU", "-" if m["limite_cpu"] is None else "%d%%" % m["limite_cpu"])]
     for i, (et, v) in enumerate(filas):
         c.dato(x, y + i * 40, et, v or "-", "h")
 
@@ -293,7 +289,7 @@ def p_red_conexion(c, s):
     r = s["red"]
     cx, wf = r["conexion"], r["wifi"]
     x, y, w = c.tarjeta(M, TOP, 380, 200, "Red local")
-    c.dato(x, y, "IP del Mac", cx.get("ip", "-"), "m")
+    c.dato(x, y, "IP del equipo", cx.get("ip", "-"), "m")
     c.dato(x, y + 56, "Router", cx.get("router", "-"), "h")
     c.dato(x + 180, y + 56, "Mascara", cx.get("mascara", "-"), "h")
     c.dato(x, y + 104, "DNS", "  ".join(cx.get("dns", [])) or "-", "h")
@@ -343,7 +339,7 @@ def p_red_latencia(c, s):
 
 def p_red_trafico(c, s):
     r = s["red"]
-    x, y, w = c.tarjeta(M, TOP, W - 2 * M, 250, "Trafico del Mac", "bajada (relleno) y subida")
+    x, y, w = c.tarjeta(M, TOP, W - 2 * M, 250, "Trafico del equipo", "bajada (relleno) y subida")
     top = c.grafica(x, y + 4, w, 200, [r["bajada_hist"], r["subida_hist"]])
     c.texto((x + w - 4, y + 8), humano(top, "/s"), "s", "ra")
     x, y, w = c.tarjeta(M, TOP + 262, W - 2 * M, 126, "Ahora")
@@ -462,7 +458,7 @@ def p_clima(c, s):
 
 
 SECCIONES = [
-    ("MAC", [("Resumen", p_mac_resumen), ("CPU", p_mac_cpu), ("Memoria", p_mac_memoria),
+    ("EQUIPO", [("Resumen", p_mac_resumen), ("CPU", p_mac_cpu), ("Memoria", p_mac_memoria),
              ("Almacenamiento", p_mac_disco), ("Energia y equipo", p_mac_energia),
              ("Procesos", p_mac_procesos)]),
     ("RED", [("Conexion", p_red_conexion), ("Latencia", p_red_latencia),
@@ -806,7 +802,7 @@ class X4:
             try:
                 if self.p:
                     self.p.close()
-                if self.puerto.startswith("/dev/"):
+                if so.es_puerto_serie(self.puerto):
                     self.p = serial.Serial(self.puerto, 115200, timeout=0.2, write_timeout=5)
                 else:
                     self.p = PuertoTCP(self.puerto)
@@ -823,7 +819,7 @@ class X4:
                 linea = self.p.readline().strip().decode(errors="replace")
             except (serial.SerialException, OSError, TypeError, AttributeError):
                 time.sleep(1)
-                if not self.puerto.startswith("/dev/"):
+                if not so.es_puerto_serie(self.puerto):
                     self._abrir()
                 continue
             if linea.startswith("BTN "):
@@ -902,7 +898,7 @@ def main():
         config = json.loads(CONFIG.read_text())
     except (OSError, ValueError):
         config = {}
-    mac, red, clima = Mac(), Red(), Clima(config)
+    mac, red, clima = Equipo(), Red(), Clima(config)
 
     if sys.argv[1] == "--png":
         print("Midiendo (incluye un escaneo de la red, ~30 s)...")

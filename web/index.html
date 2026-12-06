@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>X4 Monitor · Instalador</title>
 <meta name="description" content="Instala X4 Monitor en tu Xteink X4 desde el navegador, por USB-C.">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='1.5' width='11' height='13' rx='1.5' fill='%23f3f0e8' stroke='%231b1b1a'/%3E%3Cpath d='M5 5h6M5 7.5h6M5 10h4' stroke='%231b1b1a'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -37,7 +37,7 @@
       <li><button data-paso="verificacion"><span class="num">4</span><span class="nombre">Verificación</span><span class="marca-paso"></span></button></li>
       <li><button data-paso="instalacion"><span class="num">5</span><span class="nombre">Instalación</span><span class="marca-paso"></span></button></li>
       <li><button data-paso="wifi"><span class="num">6</span><span class="nombre">Wi-Fi</span><span class="marca-paso"></span></button></li>
-      <li><button data-paso="mac"><span class="num">7</span><span class="nombre">Panel en el Mac</span><span class="marca-paso"></span></button></li>
+      <li><button data-paso="mac"><span class="num">7</span><span class="nombre">Panel en el equipo</span><span class="marca-paso"></span></button></li>
     </ol>
     <p class="indice-rotulo">Herramientas</p>
     <ol class="pasos herramientas">
@@ -53,7 +53,7 @@
     <section class="hoja" id="preparacion">
       <p class="capitulo">Paso 1</p>
       <h1>Antes de empezar</h1>
-      <p class="entrada">X4 Monitor convierte tu Xteink X4 en un panel de monitoreo para tu Mac: recursos del sistema,
+      <p class="entrada">X4 Monitor convierte tu Xteink X4 en un panel de monitoreo para tu computador (macOS, Windows o Linux): recursos del sistema,
         red local, dispositivos conectados, latencia, reloj y clima. Esta página lo instala por USB-C, sin programas adicionales.</p>
       <h2>Necesitas</h2>
       <ul class="lista-chequeo" id="requisitos">
@@ -156,7 +156,7 @@
         a la red <strong>X4-Monitor</strong>, abre <code>http://192.168.4.1</code>, elige tu red y guarda.</p>
       </details>
       <details class="ayuda"><summary>Mi router tiene 2,4 y 5 GHz con el mismo nombre</summary>
-        <p>Funciona: el X4 se conecta a la banda de 2,4 GHz aunque tu Mac esté en 5 GHz. Si tu red es solo de 5 GHz,
+        <p>Funciona: el X4 se conecta a la banda de 2,4 GHz aunque tu computador esté en 5 GHz. Si tu red es solo de 5 GHz,
         activa la banda de 2,4 GHz en el router o usa un repetidor.</p>
       </details>
       <div class="acciones"><button class="boton" data-ir="mac" id="btnSigWifi">Continuar</button></div>
@@ -164,15 +164,32 @@
 
     <section class="hoja" id="mac" hidden>
       <p class="capitulo">Paso 7</p>
-      <h1>Panel en el Mac</h1>
-      <p class="entrada">El X4 muestra lo que le envía tu Mac. Este programa mide el sistema y la red, dibuja cada página
-        y responde a los botones. Se instala una sola vez y arranca solo al iniciar sesión.</p>
-      <h2>Abre la Terminal y pega</h2>
+      <h1>Panel en el equipo</h1>
+      <p class="entrada">El X4 muestra lo que le envía tu computador. Este programa mide el sistema y la red, dibuja
+        cada página y responde a los botones. Se instala una sola vez y arranca solo al iniciar sesión.</p>
+      <div class="selector" role="tablist" aria-label="Sistema operativo">
+        <button role="tab" data-so="mac">macOS</button>
+        <button role="tab" data-so="windows">Windows</button>
+        <button role="tab" data-so="linux">Linux</button>
+      </div>
+      <h2 id="tituloCmd">Abre la Terminal y pega</h2>
       <div class="comando"><code id="cmdMac"></code><button class="boton chico" id="btnCopiar">Copiar</button></div>
-      <ul class="lista-simple">
+      <ul class="lista-simple" data-para="mac">
         <li>Necesita Python 3.9 o superior (<code>python3 --version</code>). Si falta: <code>xcode-select --install</code>.</li>
         <li>macOS pedirá permiso de <strong>Red local</strong> para la Terminal: acéptalo.</li>
         <li>No necesita contraseña de administrador ni permisos de grabación de pantalla.</li>
+      </ul>
+      <ul class="lista-simple" data-para="windows" hidden>
+        <li>Necesita <a href="https://www.python.org/downloads/windows/">Python 3.9 o superior</a> y
+          <a href="https://git-scm.com/download/win">Git</a>, o <code>winget install Python.Python.3.12 Git.Git</code>.</li>
+        <li>Si el Firewall de Windows pregunta, permite a Python en <strong>redes privadas</strong>.</li>
+        <li>El arranque automático se instala en la carpeta Inicio de tu usuario; no necesita administrador.</li>
+      </ul>
+      <ul class="lista-simple" data-para="linux" hidden>
+        <li>Necesita Python 3.9+, <code>python3-venv</code> y <code>git</code> (Debian/Ubuntu:
+          <code>sudo apt install python3-venv git</code>).</li>
+        <li>Para encontrar <code>x4monitor.local</code> hace falta avahi (viene en la mayoría de los escritorios).</li>
+        <li>El arranque automático es un servicio de usuario de systemd; no necesita <code>sudo</code>.</li>
       </ul>
       <h2>Comandos útiles</h2>
       <table class="tabla">
@@ -217,12 +234,12 @@
         <tr><td>Borde derecho · 1.º</td><td class="ico">»</td><td>Página siguiente</td></tr>
         <tr><td>Borde derecho · 2.º</td><td class="ico">«</td><td>Página anterior</td></tr>
         <tr><td>Borde derecho · 3.º</td><td class="ico">↻</td><td>Actualizar · en Dispositivos y Servicios: escanear la red</td></tr>
-        <tr><td>Borde derecho · 4.º</td><td class="ico">≡</td><td>Cambiar de sección: Mac → Red → Extras</td></tr>
+        <tr><td>Borde derecho · 4.º</td><td class="ico">≡</td><td>Cambiar de sección: Equipo → Red → Extras</td></tr>
       </table>
       <p class="nota">Mantén el 4.º botón derecho (Atrás) durante 2 segundos al encender para olvidar el Wi-Fi.</p>
       <h2>Secciones</h2>
       <table class="tabla">
-        <tr><th>Mac</th><td>Resumen · CPU · Memoria · Almacenamiento · Energía y equipo · Procesos</td></tr>
+        <tr><th>Equipo</th><td>Resumen · CPU · Memoria · Almacenamiento · Energía y equipo · Procesos</td></tr>
         <tr><th>Red</th><td>Conexión · Latencia · Tráfico · Dispositivos · Servicios</td></tr>
         <tr><th>Extras</th><td>Reloj · Clima</td></tr>
       </table>
@@ -238,8 +255,9 @@
         <p>No pasa nada grave: vuelve a conectar y repite la instalación. Si no arranca, restaura el respaldo.</p></details>
       <details class="ayuda"><summary>El X4 vuelve siempre a “Configura el Wi-Fi”</summary>
         <p>La clave no es correcta o la red es de solo 5 GHz. Vuelve al paso Wi-Fi y elige la red de 2,4 GHz.</p></details>
-      <details class="ayuda"><summary>El Mac no encuentra el X4 en la red</summary>
-        <p>Revisa en <em>Ajustes → Privacidad y seguridad → Red local</em> que la Terminal tenga permiso. Ejecuta
+      <details class="ayuda"><summary>El panel no encuentra el X4 en la red</summary>
+        <p>En macOS, revisa en <em>Ajustes → Privacidad y seguridad → Red local</em> que la Terminal tenga permiso.
+        En Windows, que el Firewall permita a Python en redes privadas. En Linux, que avahi esté activo. Ejecuta
         <code>x4monitor.py diagnostico</code>. Algunas redes de invitados aíslan los equipos entre sí.</p></details>
       <details class="ayuda"><summary>La pantalla deja “fantasmas”</summary>
         <p>Es normal en tinta electrónica. Cada 20 cuadros se hace una limpieza completa.</p></details>
@@ -272,6 +290,6 @@
   <span>Proyecto independiente, sin relación con el fabricante del Xteink X4 · MIT</span>
 </footer>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

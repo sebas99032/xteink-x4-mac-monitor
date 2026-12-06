@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""X4 Monitor: convierte el Xteink X4 en un panel de monitoreo para tu Mac.
+"""X4 Monitor: convierte el Xteink X4 en un panel de monitoreo para tu computador
+(macOS, Windows o Linux).
 
 Comandos:
   instalar              Todo en uno: respalda, flashea, configura el Wi-Fi y deja
                         el panel arrancando solo al iniciar sesion.
   instalar --solo-panel Si ya flasheaste desde la pagina web: solo prepara el
-                        panel del Mac y su arranque automatico.
+                        panel de este equipo y su arranque automatico.
   respaldar             Copia completa (16 MB) del firmware actual del X4.
   verificar [archivo]   Revisa que el X4 sea compatible (particiones, espacio).
   flashear              Escribe el firmware de X4 Monitor (pide respaldo antes).
   restaurar [archivo]   Vuelve al firmware original desde un respaldo.
-  panel [destino]       Inicia el panel en esta terminal (Wi-Fi o /dev/cu.usbmodem...).
+  panel [destino]       Inicia el panel en esta terminal (Wi-Fi o puerto USB: /dev/cu.usbmodem..., COM3, /dev/ttyACM0).
   demo [destino]        Panel en modo demostracion (recorre todas las paginas).
   servicio instalar|quitar|estado
                         Arranque automatico del panel al iniciar sesion.
   clima "Ciudad"        Activa la pagina de clima para esa ciudad.
   diagnostico           Revisa cable, Wi-Fi, servicio y muestra el registro.
 
-Opciones:  --puerto /dev/cu.usbmodemXXX   --si (no preguntar, aceptar todo)
+Opciones:  --puerto <puerto USB>   --si (no preguntar, aceptar todo)
 """
-import glob
 import hashlib
 import json
 import os
@@ -41,7 +41,11 @@ RESPALDOS = DATOS / "respaldos"
 CONFIG = DATOS / "config.json"
 ETIQUETA = "com.x4monitor.panel"
 PLIST = Path.home() / "Library" / "LaunchAgents" / (ETIQUETA + ".plist")
-LOG = Path.home() / "Library" / "Logs" / "x4monitor.log"
+sys.path.insert(0, str(RAIZ / "host"))
+import plataforma as so  # noqa: E402
+
+LOG = (Path.home() / "Library" / "Logs" / "x4monitor.log") if so.ES_MAC else DATOS / "x4monitor.log"
+CLI = "python x4monitor.py" if so.ES_WINDOWS else "./x4monitor.py"
 HOST = "x4monitor.local"
 TAM_FLASH = 16 * 1024 * 1024
 DIR_APP0 = 0x10000
@@ -117,7 +121,7 @@ def detectar_puerto():
     elegido = opcion("--puerto")
     if elegido:
         return elegido
-    puertos = sorted(glob.glob("/dev/cu.usbmodem*"))
+    puertos = so.puertos_x4()
     if not puertos:
         fallo("No encuentro el X4 por USB. Conectalo con un cable USB-C de datos "
               "(no solo de carga) y vuelve a intentar.")
@@ -182,7 +186,7 @@ def verificar(ruta=None):
     ruta = Path(ruta) if ruta else respaldo_mas_reciente()
     titulo("Verificacion de compatibilidad")
     if not ruta or not ruta.exists():
-        fallo("No hay respaldo para revisar. Ejecuta primero:  ./x4monitor.py respaldar")
+        fallo("No hay respaldo para revisar. Ejecuta primero:  %s respaldar" % CLI)
     imagen = ruta.read_bytes()
     if len(imagen) != TAM_FLASH:
         fallo("El respaldo %s no mide 16 MB." % ruta.name)
@@ -224,13 +228,13 @@ def flashear(puerto=None):
     if not respaldo:
         aviso("No hay respaldo del firmware original.")
         if not preguntar("¿Hacer el respaldo ahora? (muy recomendado)"):
-            fallo("Sin respaldo no flasheo. Ejecuta:  ./x4monitor.py respaldar")
+            fallo("Sin respaldo no flasheo. Ejecuta:  %s respaldar" % CLI)
         respaldo = respaldar(puerto)
     borrar_otadata = verificar(respaldo)
     titulo("Flasheo de X4 Monitor")
     print("  Se escribira solo la aplicacion en 0x10000 (no se toca el bootloader).")
     print("  Esto reemplaza al firmware lector mientras uses X4 Monitor.")
-    print("  Para volver:  ./x4monitor.py restaurar")
+    print("  Para volver:  %s restaurar" % CLI)
     if not preguntar("¿Flashear ahora?"):
         sys.exit(1)
     esptool("write-flash", hex(DIR_APP0), str(FIRMWARE), puerto=puerto)
@@ -284,15 +288,29 @@ def configurar_wifi():
     if esperar_x4():
         ok("El X4 se conecto: %s" % HOST)
         return True
-    aviso("El X4 no aparecio. Revisa la clave y que la red sea de 2,4 GHz, y ejecuta:  ./x4monitor.py diagnostico")
+    aviso("El X4 no aparecio. Revisa la clave y que la red sea de 2,4 GHz, y ejecuta:  %s diagnostico" % CLI)
     return False
+
+
+# ------------------------------------------------------------------ arranque automatico
+# macOS: LaunchAgent · Linux: servicio de usuario de systemd · Windows: carpeta Inicio
+SYSTEMD = Path.home() / ".config" / "systemd" / "user" / "x4monitor.service"
+INICIO_WIN = Path(os.environ.get("APPDATA", str(Path.home()))) / "Microsoft" / "Windows" / \
+    "Start Menu" / "Programs" / "Startup" / "X4 Monitor.vbs"
+
+
+def _python_sin_ventana():
+    """En Windows, pythonw.exe corre sin abrir una consola."""
+    pw = Path(sys.executable).with_name("pythonw.exe")
+    return str(pw) if pw.exists() else sys.executable
 
 
 def servicio_instalar():
     titulo("Arranque automatico")
-    PLIST.parent.mkdir(parents=True, exist_ok=True)
     LOG.parent.mkdir(parents=True, exist_ok=True)
-    PLIST.write_text("""<?xml version="1.0" encoding="UTF-8"?>
+    if so.ES_MAC:
+        PLIST.parent.mkdir(parents=True, exist_ok=True)
+        PLIST.write_text("""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -313,31 +331,92 @@ def servicio_instalar():
 </dict>
 </plist>
 """.format(etiqueta=ETIQUETA, python=sys.executable, panel=PANEL, host=HOST,
-           carpeta=PANEL.parent, log=LOG))
-    dominio = "gui/%d" % os.getuid()
-    subprocess.run(["launchctl", "bootout", dominio + "/" + ETIQUETA], capture_output=True)
-    r = subprocess.run(["launchctl", "bootstrap", dominio, str(PLIST)], capture_output=True, text=True)
-    if r.returncode != 0:
-        fallo("launchctl no pudo cargar el servicio: %s" % r.stderr.strip())
+               carpeta=PANEL.parent, log=LOG))
+        dominio = "gui/%d" % os.getuid()
+        subprocess.run(["launchctl", "bootout", dominio + "/" + ETIQUETA], capture_output=True)
+        r = subprocess.run(["launchctl", "bootstrap", dominio, str(PLIST)], capture_output=True, text=True)
+        if r.returncode != 0:
+            fallo("launchctl no pudo cargar el servicio: %s" % r.stderr.strip())
+    elif so.ES_LINUX:
+        SYSTEMD.parent.mkdir(parents=True, exist_ok=True)
+        SYSTEMD.write_text("""[Unit]
+Description=X4 Monitor (panel para el Xteink X4)
+After=network-online.target
+
+[Service]
+ExecStart="{python}" -u "{panel}" {host}
+WorkingDirectory={carpeta}
+Restart=always
+RestartSec=10
+StandardOutput=append:{log}
+StandardError=append:{log}
+
+[Install]
+WantedBy=default.target
+""".format(python=sys.executable, panel=PANEL, host=HOST, carpeta=PANEL.parent, log=LOG))
+        subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
+        r = subprocess.run(["systemctl", "--user", "enable", "--now", "x4monitor.service"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            fallo("systemd no pudo activar el servicio: %s" % r.stderr.strip())
+    else:
+        INICIO_WIN.parent.mkdir(parents=True, exist_ok=True)
+        orden = '"%s" "%s" _vigilar' % (_python_sin_ventana(), Path(__file__).resolve())
+        INICIO_WIN.write_text('CreateObject("WScript.Shell").Run "%s", 0, False\r\n'
+                              % orden.replace('"', '""'), encoding="utf-8")
+        subprocess.Popen(["wscript", str(INICIO_WIN)])
     ok("El panel arranca solo al iniciar sesion (registro: %s)" % LOG)
 
 
+def vigilar():
+    """Solo Windows: mantiene el panel vivo y escribe su registro (lo que launchd/systemd hacen solos)."""
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        with open(LOG, "a", encoding="utf-8", errors="replace") as log:
+            subprocess.run([sys.executable, "-u", str(PANEL), HOST], stdout=log, stderr=log,
+                           cwd=str(PANEL.parent), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        time.sleep(10)
+
+
 def servicio_quitar(silencioso=False):
-    subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), ETIQUETA)], capture_output=True)
-    if PLIST.exists():
-        PLIST.unlink()
+    if so.ES_MAC:
+        subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), ETIQUETA)], capture_output=True)
+        PLIST.unlink(missing_ok=True)
+    elif so.ES_LINUX:
+        subprocess.run(["systemctl", "--user", "disable", "--now", "x4monitor.service"], capture_output=True)
+        SYSTEMD.unlink(missing_ok=True)
+    else:
+        INICIO_WIN.unlink(missing_ok=True)
+        aviso("El panel que ya esta corriendo se detiene al cerrar sesion "
+              "(o terminalo desde el Administrador de tareas: pythonw.exe).")
     if not silencioso:
         ok("Arranque automatico desactivado")
 
 
 def servicio_estado():
-    r = subprocess.run(["launchctl", "print", "gui/%d/%s" % (os.getuid(), ETIQUETA)],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
-        aviso("El servicio no esta instalado (./x4monitor.py servicio instalar)")
+    if so.ES_MAC:
+        r = subprocess.run(["launchctl", "print", "gui/%d/%s" % (os.getuid(), ETIQUETA)],
+                           capture_output=True, text=True)
+        instalado = r.returncode == 0
+        estado = next((l.strip() for l in r.stdout.splitlines() if l.strip().startswith("state")), "")
+    elif so.ES_LINUX:
+        r = subprocess.run(["systemctl", "--user", "is-active", "x4monitor.service"], capture_output=True, text=True)
+        instalado, estado = SYSTEMD.exists(), r.stdout.strip()
+    else:
+        instalado, estado = INICIO_WIN.exists(), "en la carpeta Inicio"
+    if not instalado:
+        aviso("El servicio no esta instalado (%s servicio instalar)" % CLI)
         return
-    estado = next((l.strip() for l in r.stdout.splitlines() if l.strip().startswith("state")), "")
     ok("Servicio instalado (%s)" % estado)
+
+
+def servicio_reiniciar():
+    if so.ES_MAC and PLIST.exists():
+        subprocess.run(["launchctl", "kickstart", "-k", "gui/%d/%s" % (os.getuid(), ETIQUETA)])
+    elif so.ES_LINUX and SYSTEMD.exists():
+        subprocess.run(["systemctl", "--user", "restart", "x4monitor.service"])
+    elif so.ES_WINDOWS and INICIO_WIN.exists():
+        aviso("Cierra sesion y vuelve a entrar para que el panel cargue el cambio.")
 
 
 def clima(ciudad):
@@ -352,13 +431,12 @@ def clima(ciudad):
     cfg["clima"] = {"lat": round(r["latitude"], 2), "lon": round(r["longitude"], 2), "nombre": r["name"]}
     CONFIG.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
     ok("Clima de %s, %s activado (Open-Meteo, sin cuenta)." % (r["name"], r.get("country", "")))
-    if PLIST.exists():
-        subprocess.run(["launchctl", "kickstart", "-k", "gui/%d/%s" % (os.getuid(), ETIQUETA)])
+    servicio_reiniciar()
 
 
 def diagnostico():
     titulo("Diagnostico")
-    puertos = glob.glob("/dev/cu.usbmodem*")
+    puertos = so.puertos_x4()
     ok("X4 por USB: %s" % ", ".join(puertos)) if puertos else aviso("X4 no conectado por USB")
     try:
         ip = socket.gethostbyname(HOST)
@@ -383,7 +461,9 @@ def instalar():
             ok("X4 encontrado: %s" % HOST)
         else:
             aviso("Aun no encuentro el X4 en la red. El panel lo buscara solo cuando aparezca.")
-            aviso("Si macOS pregunta por acceso a la Red local, acepta.")
+            aviso({"mac": "Si macOS pregunta por acceso a la Red local, acepta.",
+                   "windows": "Si el Firewall de Windows pregunta, permite a Python en redes privadas.",
+                   "linux": "Si no resuelve x4monitor.local, instala avahi (nss-mdns)."}[so.SISTEMA])
     else:
         puerto = detectar_puerto()
         ok("X4 detectado en %s" % puerto)
@@ -395,7 +475,7 @@ def instalar():
     print("""  Ya puedes desconectar el cable. Botones del X4:
     Arriba:   pausar  ·  subir  ·  bajar  ·  (reset del chip)
     Derecha:  pagina siguiente  ·  pagina anterior  ·  actualizar/escanear  ·  cambiar seccion
-  Volver al firmware original:  ./x4monitor.py restaurar""")
+  Volver al firmware original:  %s restaurar""" % CLI)
 
 
 def main():
@@ -425,15 +505,23 @@ def main():
             accion, lambda: fallo("Usa: servicio instalar|quitar|estado"))()
     elif cmd == "clima":
         if not resto:
-            fallo('Usa:  ./x4monitor.py clima "Nombre de tu ciudad"')
+            fallo('Usa:  %s clima "Nombre de tu ciudad"' % CLI)
         clima(" ".join(resto))
+    elif cmd == "_vigilar":
+        vigilar()
     elif cmd == "diagnostico":
         diagnostico()
     else:
-        fallo("Comando desconocido: %s (usa ./x4monitor.py ayuda)" % cmd)
+        fallo("Comando desconocido: %s (usa %s ayuda)" % (cmd, CLI))
 
 
 if __name__ == "__main__":
+    if so.ES_WINDOWS:
+        os.system("")  # activa los colores ANSI en la consola de Windows
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
     try:
         main()
     except KeyboardInterrupt:

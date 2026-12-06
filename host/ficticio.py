@@ -39,7 +39,7 @@ def estado():
         "limite_cpu": 100, "arranque": time.time() - 3 * 86400 - 5 * 3600,
         "usuarios": 1, "nprocs": 412,
         "top_cpu": procesos, "top_ram": sorted(procesos, key=lambda p: -p[2]),
-        "modelo": "Mac14,2", "chip": "Apple M2", "macos": "15.2",
+        "modelo": "Mac14,2", "chip": "Apple M2", "so": "macOS 15.2",
     }
     nombres = [("router", "a4:91:b1:0c:22:01", [53, 80, 443]),
                ("macbook-air", "3c:22:fb:10:aa:02", [22, 445]),
